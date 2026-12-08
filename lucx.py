@@ -23,7 +23,7 @@ DBDIR = Path('/etc/x-ui')
 LOGDIR = Path('/var/log/x-ui')
 UNIT = Path('/etc/systemd/system/x-ui.service')
 PANEL_INFO = DBDIR / 'awg-installer-panel.json'
-PORT = 2053
+PORT = 2444
 
 
 def require(condition, message):
@@ -85,7 +85,7 @@ def extract_release(archive_path, target):
 
 def new_access(relay_ip, cert_dir):
     public = str(ipaddress.IPv4Address(relay_ip))
-    path = '/' + secrets.token_urlsafe(18) + '/'
+    path = '/'
     return {'version': json.loads(CONFIG.read_text())['version'], 'url': f'https://{public}:{PORT}{path}',
             'username': 'admin_' + secrets.token_hex(4), 'password': secrets.token_urlsafe(24),
             'port': PORT, 'base_path': path, 'cert': str(cert_dir / 'panel.crt'),
@@ -160,7 +160,7 @@ def prepare_lucx(relay_ip, dry_run=False):
         try:
             probe.bind(('0.0.0.0', PORT))
         except OSError as exc:
-            raise RuntimeError('Cổng panel 2053 đang được dùng; chưa cài LucX.') from exc
+            raise RuntimeError('Cổng panel 2444 đang được dùng; chưa cài LucX.') from exc
     os.environ['DEBIAN_FRONTEND'] = 'noninteractive'
     subprocess.run(['apt-get', 'update', '-qq'], check=True)
     subprocess.run(['apt-get', 'install', '-y', '--no-install-recommends', 'openssl', 'ca-certificates'], check=True)
@@ -231,5 +231,5 @@ def finish_lucx(info):
     print('Username:', info['username'])
     print('Password:', info['password'])
     print('HTTPS dùng chứng chỉ tự ký; trình duyệt sẽ yêu cầu chấp nhận chứng chỉ lần đầu.')
-    print('Firewall nhà cung cấp cần cho TCP 2053. Thông tin lưu riêng tại:', PANEL_INFO)
+    print('Firewall nhà cung cấp cần cho TCP 2444. Thông tin lưu riêng tại:', PANEL_INFO)
     print('Khi Restore: chọn Keep host settings để giữ URL/HTTPS mới; tài khoản có thể trở về tài khoản trong backup.')

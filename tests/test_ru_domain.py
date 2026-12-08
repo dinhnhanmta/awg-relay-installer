@@ -31,7 +31,8 @@ class Checks(unittest.TestCase):
         launcher = (root / 'ru-bypass-all.sh').read_text(encoding='utf-8')
         entry = (root / 'install.sh').read_text(encoding='utf-8')
         for filename, contents in [('ru-domain-bypass.py', launcher), ('ru-bypass.sh', launcher),
-                                   ('ru-bypass-all.sh', entry)]:
+                                   ('ru-bypass-all.sh', entry), ('panel_access.py', launcher),
+                                   ('panel_access.py', entry)]:
             digest = hashlib.sha256((root / filename).read_bytes()).hexdigest()
             self.assertIn("'" + digest + "'", contents, filename)
 

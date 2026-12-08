@@ -10,7 +10,9 @@ bash <(curl -fsSL https://raw.githubusercontent.com/dinhnhanmta/awg-relay-instal
 
 Cũng có thể chạy trực tiếp `bash <(curl -fsSL https://raw.githubusercontent.com/dinhnhanmta/awg-relay-installer/main/ru-bypass-all.sh)`.
 
-Lệnh cài kiểm tra tương thích trước khi thay đổi; tải các thành phần có SHA256 đã ghim, cài/nâng cấp tiện ích IP hiện có, cài mosdns v5.3.4 rồi bật dịch vụ. Nếu đã cài đúng bản `.ru` này, chạy lại sẽ giữ bản cài và bật lại; controller khác bản sẽ dừng để kiểm tra. Không hỏi mật khẩu gói khôi phục và không đọc database khách. Kết thúc cần thấy `READY`.
+Nếu relay dùng IP floating/NAT (WAN trong VPS là IP nội bộ), thêm `--relay-ip IP_CÔNG_KHAI` sau `--ru-bypass` để thiết lập đường vào panel đúng IP.
+
+Lệnh cài kiểm tra tương thích trước khi thay đổi; tải các thành phần có SHA256 đã ghim, cài/nâng cấp tiện ích IP hiện có, cài mosdns v5.3.4 rồi bật dịch vụ. Đồng thời cố định panel tại `/`, cổng `2444`, và cho phép truy cập panel qua VPN. Nếu đã cài đúng bản `.ru` này, chạy lại sẽ giữ bản cài và bật lại; controller khác bản sẽ dừng để kiểm tra. Không hỏi mật khẩu gói khôi phục, không sửa thông tin khách. Kết thúc cần thấy `READY`.
 
 Quản lý cả hai phần:
 
@@ -24,7 +26,7 @@ ru-bypass-all on
 - `off`: tắt dịch vụ `.ru`, trả DNS mới về cấu hình gốc rồi gỡ bypass IP Nga; lưu lượng mới về `awg32`. Đồng thời tắt tự khởi động dịch vụ.
 - `status`: hiển thị trạng thái dịch vụ, chế độ IP và số IP học từ tên miền.
 
-Sau khi bật/tắt, ngắt/kết nối lại VPN và đóng/mở lại ứng dụng. Bộ cài không xóa conntrack toàn máy: các phiên web/video và DNS cache cũ có thể giữ tuyến trước đó. Cấu hình khách, key, database, MTU/MSS và TLS giả giữ nguyên; panel và backhaul không bị restart. Dịch vụ được cấu hình tự khởi động sau reboot; hãy kiểm tra sau reboot trên cặp VPS mới trước khi bỏ máy cũ.
+Sau khi bật/tắt, ngắt/kết nối lại VPN và đóng/mở lại ứng dụng. Bộ cài không xóa conntrack toàn máy: các phiên web/video và DNS cache cũ có thể giữ tuyến trước đó. Cấu hình khách, key, MTU/MSS và TLS giả giữ nguyên. Panel chỉ restart nếu phải đổi cổng/path; DB được sao lưu cục bộ trước khi đổi hai thiết lập đó. Xem [phần truy cập panel](README.md#sửa-truy-cập-panel-qua-vpn-trên-relay-đã-cài). Quyền truy cập panel giữ nguyên khi tắt bypass Nga. Dịch vụ được cấu hình tự khởi động sau reboot; hãy kiểm tra sau reboot trên cặp VPS mới trước khi bỏ máy cũ.
 
 ## Quy tắc chọn tuyến
 

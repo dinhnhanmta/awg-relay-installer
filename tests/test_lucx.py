@@ -49,9 +49,10 @@ class LucxTests(unittest.TestCase):
     def test_random_private_credentials_and_https(self):
         a = lucx.new_access('8.8.8.8', Path('/etc/x-ui/cert'))
         b = lucx.new_access('8.8.8.8', Path('/etc/x-ui/cert'))
-        self.assertTrue(a['url'].startswith('https://8.8.8.8:2053/'))
+        self.assertEqual(a['url'], 'https://8.8.8.8:2444/')
         self.assertNotEqual(a['password'], b['password'])
-        self.assertNotEqual(a['base_path'], b['base_path'])
+        self.assertEqual(a['base_path'], '/')
+        self.assertEqual(b['base_path'], '/')
         self.assertGreaterEqual(len(a['password']), 32)
 
     def test_retry_does_not_show_credentials_after_password_changes(self):

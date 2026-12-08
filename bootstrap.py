@@ -16,6 +16,7 @@ from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lucx import prepare_lucx, finish_lucx
+from panel_access import install as install_panel_access
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -172,6 +173,7 @@ def main(argv=None):
         result = subprocess.call(command)
         if result == 0 and role == 'relay' and not args.dry_run:
             finish_lucx(panel_info)
+            install_panel_access(relay)
         return result
 
 

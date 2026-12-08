@@ -22,7 +22,7 @@ Sau khi dựng relay và Restore database LucX, chạy bằng root **trên relay
 bash <(curl -fsSL https://raw.githubusercontent.com/dinhnhanmta/awg-relay-installer/main/install.sh) --ru-bypass
 ```
 
-Lệnh này cài và bật cả **IPv4 Nga hoặc tên miền `.ru` → WAN relay**, còn đích khác giữ tuyến `awg32` qua exit. Áp dụng toàn subnet `10.8.0.0/24`, tự áp dụng cho khách mới và tự bật lại sau reboot. Quản lý bằng `ru-bypass-all status|on|off`; xem [hướng dẫn và giới hạn](RU_BYPASS.md). Không thay đổi key, database, MTU/MSS hoặc TLS giả của backhaul. Bộ cài hạ tầng vẫn giữ menu cũ khi không có `--ru-bypass`.
+Lệnh này cài và bật cả **IPv4 Nga hoặc tên miền `.ru` → WAN relay**, còn đích khác giữ tuyến `awg32` qua exit. Áp dụng toàn subnet `10.8.0.0/24`, tự áp dụng cho khách mới và tự bật lại sau reboot. Quản lý bằng `ru-bypass-all status|on|off`; xem [hướng dẫn và giới hạn](RU_BYPASS.md). Giữ thông tin khách, key, MTU/MSS và TLS giả; chuẩn hóa riêng cổng/path panel về `2444` và `/`. Bộ cài hạ tầng vẫn giữ menu cũ khi không có `--ru-bypass`.
 
 ## Thứ tự khi đổi cả hai VPS
 
@@ -34,9 +34,19 @@ Lệnh này cài và bật cả **IPv4 Nga hoặc tên miền `.ru` → WAN rela
 
 Khách dùng IP phải đổi Endpoint sang `IP_RELAY_MỚI:2445`. Khách dùng domain có thể giữ Endpoint khi DNS được đổi sang relay mới (DNS only).
 
-Panel mới dùng HTTPS với chứng chỉ tự ký: trình duyệt sẽ yêu cầu chấp nhận chứng chỉ lần đầu. Thông tin đăng nhập được lưu riêng trên relay tại `/etc/x-ui/awg-installer-panel.json`, không đưa lên GitHub. Nếu đã có LucX, bộ cài giữ nguyên database, phiên bản và tài khoản; không tự nâng cấp hoặc reset.
+Panel mới cố định **cổng TCP `2444`, đường dẫn `/`**: `https://IP_RELAY:2444/`. Bạn có thể dùng domain đang trỏ tới relay. HTTPS mới dùng chứng chỉ tự ký: trình duyệt sẽ yêu cầu chấp nhận chứng chỉ lần đầu. Thông tin đăng nhập được lưu riêng trên relay tại `/etc/x-ui/awg-installer-panel.json`, không đưa lên GitHub. Nếu đã có LucX, bộ cài giữ phiên bản, tài khoản và khách hàng; chuẩn hóa riêng cổng/path panel về `2444` và `/`.
 
-Firewall của nhà cung cấp cần cho phép **UDP 2445 và TCP 2053 trên relay**, **UDP 8443 trên exit chỉ từ IP relay**. Bộ cài chỉ quản lý firewall trong VPS; nếu UFW đang bật, nó cho phép thêm TCP 2053 để mở panel, không tự bật UFW.
+Firewall của nhà cung cấp cần cho phép **UDP 2445 và TCP 2444 trên relay**, **UDP 8443 trên exit chỉ từ IP relay**. Bộ cài chỉ quản lý firewall trong VPS; nếu UFW đang bật, bộ cài panel mới cho phép thêm TCP 2444, không tự bật UFW.
+
+## Sửa truy cập panel qua VPN trên relay đã cài
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/dinhnhanmta/awg-relay-installer/main/install.sh) --panel-access
+```
+
+Lệnh này cố định panel tại `https://IP_RELAY:2444/` và cho phép riêng cổng đó từ khách kernel AWG `10.8.0.0/24`. Quy tắc lưu vào guard để giữ sau reboot; không mở SSH hoặc cổng subscription cho khách VPN. Relay dùng IP floating/NAT cần thêm `--relay-ip IP_CÔNG_KHAI`; bộ cài relay mới đã có IP này nên tự xử lý. Lệnh `--ru-bypass` cũng cài phần truy cập panel này.
+
+Nếu cổng/path đã đúng, không restart panel. Nếu khác, công cụ sao lưu DB riêng trên VPS, đổi **chỉ** `webPort`/`webBasePath` và restart panel để áp dụng; có thể gián đoạn VPN vài giây. Giữ tài khoản, chứng chỉ, thông tin khách và cấu hình AWG/TLS. Công cụ không tự xin/cấp lại chứng chỉ cho domain, và không thay firewall nhà cung cấp. Lệnh này chỉ chạy trên relay có kernel guard của repo.
 
 ## Nếu chỉ thay một máy
 

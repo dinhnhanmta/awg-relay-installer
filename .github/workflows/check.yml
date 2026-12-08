@@ -46,6 +46,7 @@ jobs:
           path=Path('tests/mosdns');path.write_bytes(binary);path.chmod(0o700)
           PY
           sudo python3 tests/ru_domain_linux.py
+          sudo python3 tests/panel_access_linux.py
   fresh-panel:
     runs-on: ubuntu-24.04
     timeout-minutes: 12

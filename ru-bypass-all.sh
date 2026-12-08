@@ -7,33 +7,44 @@ if [[ "${1:-}" == --help || "${1:-}" == -h ]]; then
   cat <<'HELP'
 Bypass IP Nga va .ru cho relay Ubuntu 24.04 amd64 da Restore LucX DB.
 Khong tham so (hoac install): cai va bat cho toan bo 10.8.0.0/24.
+Relay floating/NAT: them --relay-ip PUBLIC_IPV4.
 Sau khi cai: ru-bypass-all on | off | status
 Khong chay tren exit. Khong sua key, database, MTU hoac TLS gia.
 HELP
   exit 0
 fi
-[[ "$#" -eq 0 || ( "$#" -eq 1 && "$1" == install ) ]] || { echo 'Use install or --help; after installation use ru-bypass-all on|off|status.' >&2; exit 1; }
+[[ "${1:-}" != install ]] || shift
+relay_ip=''
+if [[ "$#" -gt 0 ]]; then
+  [[ "$#" -eq 2 && "$1" == --relay-ip ]] || { echo 'Use [install] [--relay-ip PUBLIC_IPV4] or --help.' >&2; exit 1; }
+  relay_ip=$2
+fi
 [[ "$EUID" -eq 0 ]] || { echo 'Run as root on the relay.' >&2; exit 1; }
 for dependency in curl python3; do command -v "$dependency" >/dev/null || { echo "Missing $dependency" >&2; exit 1; }; done
 
 work_dir=$(mktemp -d /root/awg-ru-install.XXXXXXXX)
-cleanup() { rm -f -- "$work_dir/ru-domain-bypass.py" "$work_dir/ru-bypass.sh"; rmdir -- "$work_dir" 2>/dev/null || true; }
+cleanup() { rm -f -- "$work_dir/ru-domain-bypass.py" "$work_dir/ru-bypass.sh" "$work_dir/panel_access.py"; rmdir -- "$work_dir" 2>/dev/null || true; }
 trap cleanup EXIT
 curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --retry 2 --connect-timeout 15 --max-time 120 \
   https://raw.githubusercontent.com/dinhnhanmta/awg-relay-installer/main/ru-domain-bypass.py -o "$work_dir/ru-domain-bypass.py"
 curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --retry 2 --connect-timeout 15 --max-time 120 \
   https://raw.githubusercontent.com/dinhnhanmta/awg-relay-installer/dbdcec8b41642896432b4efca8de40fe57d470f6/ru-bypass.sh -o "$work_dir/ru-bypass.sh"
+curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --retry 2 --connect-timeout 15 --max-time 120 \
+  https://raw.githubusercontent.com/dinhnhanmta/awg-relay-installer/main/panel_access.py -o "$work_dir/panel_access.py"
 printf '%s  %s\n' \
   '04f4d11a16c05b4f6b72759d347f08bf4edced0deff090d527d46fa29fd46b20' "$work_dir/ru-domain-bypass.py" \
+  '2720d31207b76230f3bec799a5a9377504ff4a87212c61ebbcb6adeae2f34050' "$work_dir/panel_access.py" \
   '0847f2844b67ecdcbc48ac9220dce3499f103ee3f4f575f45319953eb1c8d3e4' "$work_dir/ru-bypass.sh" | sha256sum -c -
 
-PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 - "$work_dir" <<'PY'
+PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 - "$work_dir" "$relay_ip" <<'PY'
 import hashlib,importlib.util,os,subprocess,sys
 from pathlib import Path
 temp=Path(sys.argv[1])
 spec=importlib.util.spec_from_file_location('ru_domain',temp/'ru-domain-bypass.py')
 addon=importlib.util.module_from_spec(spec);spec.loader.exec_module(addon)
 addon.root_host();addon.preflight()
+sys.path.insert(0,str(temp))
+import panel_access
 command=Path('/usr/local/sbin/ru-bypass-all')
 wrapper='''#!/bin/sh
 # Managed by awg-relay-installer/ru-bypass-all.sh
@@ -66,6 +77,7 @@ ip_before=addon.run('ru-bypass','status',check=False).stdout if addon.shutil.whi
 try:
  # Upgrade the existing IP-only command without enabling it yet; includes isolated routing checks.
  subprocess.run(['bash',str(temp/'ru-bypass.sh'),'setup'],check=True,timeout=240)
+ panel_access.install(sys.argv[2] or None)
  if installed:addon.run('python3',str(addon.BASE/'control.py'),'enable',timeout=150)
  else:addon.install()
  addon.run('ru-bypass','on',timeout=90)

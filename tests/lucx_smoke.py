@@ -20,6 +20,7 @@ try:
     # A real, empty LucX install. No customer backup or recovery password is used here.
     info = lucx.prepare_lucx('127.0.0.1')
     assert info is not None
+    assert info['port'] == 2444 and info['base_path'] == '/'
     subprocess.run(['systemctl', 'daemon-reload'], check=True)
     subprocess.run(['systemctl', 'start', 'x-ui'], check=True)
     context = ssl.create_default_context(cafile=info['cert'])
