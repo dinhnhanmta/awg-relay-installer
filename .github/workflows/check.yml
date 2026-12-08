@@ -17,10 +17,35 @@ jobs:
       - name: Check shell and Python
         run: |
           bash -n install.sh
-          shellcheck -e SC1091 install.sh
+          bash -n ru-bypass-all.sh
+          bash -n ru-bypass.sh
+          shellcheck -e SC1091 install.sh ru-bypass-all.sh
           /usr/bin/python3 -m unittest discover -s tests -v
       - name: Verify help does not need root or change the host
         run: bash install.sh --help
+      - name: Check bypass help
+        run: bash ru-bypass-all.sh --help
+  ru-domain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install namespace dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends nftables iproute2 curl
+      - name: Verify pinned downloads and exercise DNS and routing
+        run: |
+          python3 - <<'PY'
+          import importlib.util
+          from pathlib import Path
+          spec=importlib.util.spec_from_file_location('addon', 'ru-domain-bypass.py')
+          addon=importlib.util.module_from_spec(spec);spec.loader.exec_module(addon)
+          addon.download(addon.RU_URL, addon.RU_SHA256)
+          binary=addon.binary_from_zip(addon.download(addon.MOSDNS_URL, addon.MOSDNS_SHA256))
+          path=Path('tests/mosdns');path.write_bytes(binary);path.chmod(0o700)
+          PY
+          sudo python3 tests/ru_domain_linux.py
   fresh-panel:
     runs-on: ubuntu-24.04
     timeout-minutes: 12

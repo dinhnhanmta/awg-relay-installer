@@ -16,7 +16,20 @@ Tùy chọn: --role exit|relay|check-relay|check-exit|repoint-relay|allow-relay
           --relay-ip IP --exit-ip IP [--nic NIC] [--dry-run]
 Mật khẩu nhập ẩn; không đưa mật khẩu lên dòng lệnh hoặc GitHub.
 Relay tự cài LucX và in URL/đăng nhập panel; bạn chỉ Restore .db.
+Sau Restore DB tren relay: them --ru-bypass de cai IP Nga + .ru.
 HELP
+  exit 0
+fi
+
+if [[ "${1:-}" == --ru-bypass ]]; then
+  shift
+  [[ "$EUID" -eq 0 ]] || { echo 'Run as root on the relay.' >&2; exit 1; }
+  ru_work=$(mktemp -d /root/awg-ru-bootstrap.XXXXXXXX)
+  trap 'rm -f -- "$ru_work/ru-bypass-all.sh"; rmdir -- "$ru_work" 2>/dev/null || true' EXIT
+  curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --retry 2 --connect-timeout 15 --max-time 120 \
+    https://raw.githubusercontent.com/dinhnhanmta/awg-relay-installer/main/ru-bypass-all.sh -o "$ru_work/ru-bypass-all.sh"
+  printf '%s  %s\n' '420745b6f5b129d2a4f37ea2d2c26014ed53cd1d933c2ce97ae86963d393ed8f' "$ru_work/ru-bypass-all.sh" | sha256sum -c -
+  bash "$ru_work/ru-bypass-all.sh" "$@"
   exit 0
 fi
 

@@ -1,39 +1,58 @@
-# Bypass IPv4 Nga cho toàn bộ khách AWG
+# Bypass IP Nga và .ru
 
-Phiên bản2: **`ru-bypass on` và `ru-bypass off` áp dụng cho toàn bộ khách AWG kernel thuộc subnet `10.8.0.0/24`**. Khi bật, khách tạo mới trong subnet này tự động hưởng cùng chính sách; không cần truyền tên hay chạy lại lệnh. Khách vẫn phải được LucX nạp vào AWG kernel theo trạng thái/quyền sử dụng của họ.
+Chạy bằng root trên **relay Ubuntu 24.04 amd64 đã dựng bằng repo này và đã Restore database LucX**. Cần có kernel inbound `xui-awg1`, subnet `10.8.0.0/24` và backhaul `awg32`. Không chạy trên exit.
 
-Chạy bằng root trên **relay đã dựng bằng bộ cài trong repo này và đã Restore database LucX**. Không chạy trên exit.
-
-Cài/cập nhật và bật cho tất cả khách:
+Cài và bật bằng một lệnh:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/dinhnhanmta/awg-relay-installer/main/ru-bypass.sh) install
+bash <(curl -fsSL https://raw.githubusercontent.com/dinhnhanmta/awg-relay-installer/main/install.sh) --ru-bypass
 ```
 
-Nếu chỉ muốn cập nhật lệnh, giữ nguyên chế độ đang chạy:
+Cũng có thể chạy trực tiếp `bash <(curl -fsSL https://raw.githubusercontent.com/dinhnhanmta/awg-relay-installer/main/ru-bypass-all.sh)`.
+
+Lệnh cài kiểm tra tương thích trước khi thay đổi; tải các thành phần có SHA256 đã ghim, cài/nâng cấp tiện ích IP hiện có, cài mosdns v5.3.4 rồi bật dịch vụ. Nếu đã cài đúng bản `.ru` này, chạy lại sẽ giữ bản cài và bật lại; controller khác bản sẽ dừng để kiểm tra. Không hỏi mật khẩu gói khôi phục và không đọc database khách. Kết thúc cần thấy `READY`.
+
+Quản lý cả hai phần:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/dinhnhanmta/awg-relay-installer/main/ru-bypass.sh) setup
+ru-bypass-all status
+ru-bypass-all off
+ru-bypass-all on
 ```
 
-Sau khi cập nhật:
+- `on`: bật IP Nga và `.ru` cho tất cả khách kernel AWG hiện tại và khách mới trong `10.8.0.0/24`; bật tự khởi động cùng máy.
+- `off`: tắt dịch vụ `.ru`, trả DNS mới về cấu hình gốc rồi gỡ bypass IP Nga; lưu lượng mới về `awg32`. Đồng thời tắt tự khởi động dịch vụ.
+- `status`: hiển thị trạng thái dịch vụ, chế độ IP và số IP học từ tên miền.
+
+Sau khi bật/tắt, ngắt/kết nối lại VPN và đóng/mở lại ứng dụng. Bộ cài không xóa conntrack toàn máy: các phiên web/video và DNS cache cũ có thể giữ tuyến trước đó. Cấu hình khách, key, database, MTU/MSS và TLS giả giữ nguyên; panel và backhaul không bị restart. Dịch vụ được cấu hình tự khởi động sau reboot; hãy kiểm tra sau reboot trên cặp VPS mới trước khi bỏ máy cũ.
+
+## Quy tắc chọn tuyến
+
+1. IPv4 thuộc danh sách GeoIP Nga → WAN relay.
+2. Tên miền `.ru` và tên miền con → DNS Yandex qua WAN relay; các IPv4 trả về được đưa vào nft set dạng `/32`, rồi policy routing/NAT đưa kết nối mới qua WAN relay. Quy tắc này áp dụng cả khi website `.ru` đặt máy chủ ngoài Nga.
+3. Các đích khác → giữ tuyến `awg32` qua exit. DNS thường của khách được chuyển tới mosdns nội bộ; DNS ngoài `.ru` đi qua backhaul.
+
+Không cần đưa toàn bộ HTTP/HTTPS qua proxy ứng dụng mới. mosdns chỉ xử lý DNS, lưu lượng web vẫn được Linux chuyển tiếp. Cổng DNS `15353` chỉ phục vụ nội bộ relay/VPN, không mở DNS công khai.
+
+## Giới hạn
+
+- IPv4 và kernel AWG `xui-awg1`; không áp dụng cho VLESS/REALITY, IPv6 hoặc tuyến AWG chuyển tiếp UDP trực tiếp tới exit.
+- DNS mã hóa DoH/DoT trên thiết bị có thể tránh được việc nhận diện tên miền. Cần tắt DNS bảo mật nếu muốn áp dụng quy tắc `.ru` ổn định.
+- Bộ định tuyến làm việc theo IP đã học: tên miền khác dùng chung IP CDN có thể cùng đi qua relay. Không giải mã HTTPS/SNI.
+- Website chuyển hướng sang tên miền khác được xét lại theo đích mới. Ví dụ `2ip.ru` chuyển sang `2ip.io/ru/`: `.io` không thuộc `.ru`, nên trang cuối vẫn có thể hiện IP exit. Không có ngoại lệ riêng cho `2ip.io` trong bản này.
+- Chưa có cập nhật GeoIP tự động; danh sách được ghim. Tự áp dụng cho khách mới không phải tự cập nhật danh sách.
+- Khi không có upstream DNS hoạt động, dịch vụ không bật chuyển hướng DNS khách; nếu khởi động lỗi thì gỡ tài nguyên `.ru` của lần khởi động đó. Không tự chuyển DNS thế giới sang WAN relay.
+
+## Tương thích phần IP cũ
+
+Lệnh `ru-bypass on|off|status` và file `ru-bypass.sh` cũ được giữ nguyên cho quản lý **chỉ IP**. Dùng `ru-bypass-all` để bật/tắt cả hệ thống, tránh tắt phần IP trong khi DNS `.ru` còn hoạt động. Chỉ cài tiện ích IP cũ thì vẫn cần bật lại sau reboot; bản kết hợp dùng hook khởi động của dịch vụ `.ru` để bật cả IP.
+
+Nếu chỉ muốn tắt `.ru` nhưng giữ bypass IP:
 
 ```bash
-ru-bypass on
-ru-bypass off
-ru-bypass status
+python3 /opt/awg-ru-domain/control.py disable
 ```
 
-- `on`: kết nối IPv4 mới tới IP Nga đi trực tiếp qua WAN relay; IP khác vẫn qua foreign exit `awg32`. Áp dụng cho mọi khách AWG hiện tại và khách mới trong `10.8.0.0/24`. Không tự hết hạn.
-- `off`: gỡ riêng bypass IP Nga cho toàn bộ khách, đưa lưu lượng về tuyến foreign exit cũ.
-- `status`: xem trạng thái và phạm vi. Nếu vừa nâng cấp từ bản thử theo tên mà chưa chạy `on`, nó báo rõ `LEGACY SELECTED MODE` khi bản thử cũ còn hoạt động.
+Các file `.ru` ở `/opt/awg-ru-domain/`, dịch vụ `awg-ru-domain.service`. Phần IP ở `/root/amnezia-relay-deploy/ru-bypass-all-v2/`, gồm bản chụp và hoàn tác các lần bật. `ru-bypass-all off` là cách hoàn tác chung.
 
-Không còn dùng `--clients` hoặc danh sách tên khách ở phiên bản2. `on` chuyển bản thử cũ sang toàn subnet bằng một giao dịch nftables; `setup` không tự mở rộng phạm vi đang chạy. Tiện ích nhận diện và giữ trạng thái từ bản quản lý cũ, không cần tự gỡ trước.
-
-Sau khi bật/tắt, kết nối lại VPN và mở lại ứng dụng để thay kết nối cũ. Tiện ích không xóa conntrack toàn máy. **Reboot sẽ mất bypass**; chạy `ru-bypass on` để bật lại. Tự áp dụng cho khách mới không có nghĩa là tự bật sau reboot. Chưa có tự khởi động hoặc tự cập nhật danh sách.
-
-Đây là IPv4 IP-only bypass cho AWG kernel `xui-awg1`; không áp dụng cho VLESS/REALITY, domain, DNS hoặc IPv6. Các quy tắc chặn mạng nội bộ và MSS Telegram hiện hữu được giữ nguyên. Tiện ích không restart panel/tunnel, sửa database/cấu hình điện thoại hay mở cổng mới. Khi bật có kiểm tra tài nguyên policy routing, guard/gateway hiện tại và hoàn tác nếu áp dụng thất bại.
-
-Nguồn GeoIP: [Loyalsoldier/geoip](https://github.com/Loyalsoldier/geoip), `text/ru.txt`, ghim commit `eace600e4e2d6708de3948b047ff9ff7bc5b5b11`, SHA256 `779e867ddeec1aca1e9501cc8cfe45f9c5d77531512a36c58d51e949da49adde`, 13069 dải IPv4. Bộ cài không chứa thông tin khách hoặc khóa.
-
-File được lưu tại `/root/amnezia-relay-deploy/ru-bypass-all-v2/`. Các lần bật có thư mục `runs/`, bản chụp trước thay đổi và script hoàn tác riêng. Đã kiểm tra trong namespace Linux: bật/tắt lặp lại, khách mới tự áp dụng và chuyển từ danh sách khách sang toàn subnet. Chưa chứng nhận cho subnet/kiến trúc/firewall ngoài bộ cài của repo; cấu hình không tương thích sẽ dừng để kiểm tra.
+Nguồn: [mosdns](https://github.com/IrineSistiana/mosdns) v5.3.4 và [Loyalsoldier/geoip](https://github.com/Loyalsoldier/geoip) `text/ru.txt` commit `eace600e4e2d6708de3948b047ff9ff7bc5b5b11`, SHA256 `779e867ddeec1aca1e9501cc8cfe45f9c5d77531512a36c58d51e949da49adde` (13069 dải IPv4). Bản domain adapter được kiểm tra bằng DNS UDP/TCP, nftables, policy routing, SNAT, khách mới, cache và hoàn tác trong namespace Linux. Bộ cài không chứa thông tin khách hoặc khóa.

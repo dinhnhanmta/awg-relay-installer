@@ -14,16 +14,23 @@ Bộ cài hỏi công việc, IP công khai của relay/exit và **mật khẩu 
 
 Bản `v1.1.1` sửa lỗi đọc terminal khiến bản `v1.1.0` dừng ngay sau menu với thông báo “Cần terminal tương tác”. Nếu gặp lỗi này, chạy lại lệnh trên để tải bản sửa; gói mã hóa và mật khẩu khôi phục giữ nguyên.
 
-## Bypass IP Nga cho toàn bộ khách AWG
+## Bypass IP Nga và tên miền .ru cho toàn bộ khách AWG
 
-Relay đã dựng xong và Restore database có thể cài tiện ích riêng bằng một lệnh; xem [hướng dẫn bật/tắt bypass IPv4 Nga](RU_BYPASS.md). `ru-bypass on/off` quản lý toàn bộ subnet AWG `10.8.0.0/24`, tự áp dụng cho khách mới khi đang bật. Bộ cài hạ tầng chính không tự bật tiện ích này.
+Sau khi dựng relay và Restore database LucX, chạy bằng root **trên relay**:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/dinhnhanmta/awg-relay-installer/main/install.sh) --ru-bypass
+```
+
+Lệnh này cài và bật cả **IPv4 Nga hoặc tên miền `.ru` → WAN relay**, còn đích khác giữ tuyến `awg32` qua exit. Áp dụng toàn subnet `10.8.0.0/24`, tự áp dụng cho khách mới và tự bật lại sau reboot. Quản lý bằng `ru-bypass-all status|on|off`; xem [hướng dẫn và giới hạn](RU_BYPASS.md). Không thay đổi key, database, MTU/MSS hoặc TLS giả của backhaul. Bộ cài hạ tầng vẫn giữ menu cũ khi không có `--ru-bypass`.
 
 ## Thứ tự khi đổi cả hai VPS
 
 1. Trên **exit mới**, chạy lệnh và chọn **1 — Cài exit mới**. Không cần cài LucX để riêng backhaul hoạt động.
 2. Trên **relay mới**, chạy cùng lệnh và chọn **2 — Cài relay mới**. Bộ cài tự tải LucX `v3.11.0-lucx.339`, kiểm tra SHA256, cài panel, module kernel và hạ tầng. **Bạn không cần cài LucX trước.**
 3. Khi hoàn tất, terminal in **URL panel HTTPS, username và password** mới. Mở URL đó rồi **Restore/Import database** bằng file `.db` mới nhất đã tải từ panel cũ. Chọn **Keep host settings** để giữ URL/HTTPS mới; tài khoản đăng nhập có thể trở về tài khoản trong backup.
-4. Chạy lại cùng lệnh, chọn **3 — Kiểm tra relay** hoặc **4 — Kiểm tra exit**. Thử điện thoại, DNS/web, IP thoát và traffic; kiểm tra sau reboot trên VPS mới trước khi bỏ máy cũ.
+4. Nếu cần bypass Nga, trên relay chạy lệnh có `--ru-bypass` ở trên sau khi Restore DB.
+5. Chạy lại lệnh hạ tầng không có tham số, chọn **3 — Kiểm tra relay** hoặc **4 — Kiểm tra exit**. Thử điện thoại, DNS/web, IP thoát và traffic; kiểm tra sau reboot trên VPS mới trước khi bỏ máy cũ.
 
 Khách dùng IP phải đổi Endpoint sang `IP_RELAY_MỚI:2445`. Khách dùng domain có thể giữ Endpoint khi DNS được đổi sang relay mới (DNS only).
 
